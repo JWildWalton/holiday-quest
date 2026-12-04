@@ -1,13 +1,18 @@
-/* Paste your Firebase web config here (Firebase console → Project settings → Your apps → Web app).
-   Leave as null to run in "this device only" mode. */
-window.HQ_FIREBASE_CONFIG = null;
-/* Example:
+/* Firebase web config for Holiday Quest (safe to be public; access is locked by Firestore rules). */
 window.HQ_FIREBASE_CONFIG = {
-  apiKey: "AIza...",
-  authDomain: "holiday-quest-xxxx.firebaseapp.com",
-  projectId: "holiday-quest-xxxx",
-  storageBucket: "holiday-quest-xxxx.appspot.com",
-  messagingSenderId: "123456789",
-  appId: "1:123456789:web:abc123"
+
+  apiKey: "AIzaSyB2hZR_-RRJP43BXF1ZKQhetSTxNY1MQTw",
+
+  authDomain: "holiday-quest.firebaseapp.com",
+
+  projectId: "holiday-quest",
+
+  storageBucket: "holiday-quest.firebasestorage.app",
+
+  messagingSenderId: "824135813021",
+
+  appId: "1:824135813021:web:e80621dfba73d97f3b1174",
+
+  measurementId: "G-S8PJRTB6CN"
+
 };
-*/
