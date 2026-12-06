@@ -229,6 +229,7 @@
     if (type === 'light') {
       const slots = [
         ...((!k.logo || !!(((k.progress || {})[d] || {}).done || {}).logo) ? [{ key: 'logo', kind: 'logo', half: 'am', title: 'Design your Holiday Quest logo', sub: 'Logo Lab · your first quest!', mins: 40, required: true, task: { type: 'logo' } }] : []),
+        ...(C.chores ? [{ key: 'chores', kind: 'chores', half: 'am', title: 'Jobs time', sub: 'Bedroom + pick a job', mins: 15, required: true, task: { type: 'chores' } }] : []),
         Object.assign(mkLearn(k, d, 'learn1', t1, L), { half: 'am' }),
         Object.assign(mkFrom(k, 'reading', 'reading', kidPool(k, 'readingTasks'), i, 'Reading'), { half: 'pm' }),
         Object.assign(mkHeart(k, i, false), { half: 'pm', sub: 'Bonus ⭐ · Friends & feelings' }),
@@ -250,6 +251,7 @@
       { key: 'ipad_pm', kind: 'ipad', fixed: true, half: 'pm', start: AT + mm.afternoonTea, end: AT + mm.afternoonTea + IP, title: 'iPad time #2' }
     ];
     const logoSlot = (!k.logo || !!(((k.progress || {})[d] || {}).done || {}).logo) ? { key: 'logo', kind: 'logo', title: 'Design your Holiday Quest logo', sub: 'Logo Lab · your first quest!', mins: 40, required: true, task: { type: 'logo' } } : null;
+    const choreSlot = C.chores ? { key: 'chores', kind: 'chores', title: 'Jobs time', sub: k.id === 'oscar' ? 'Bedroom, Perry + pick a job' : 'Bedroom + pick a job', mins: 15, required: true, task: { type: 'chores' } } : null;
     const checkin = { key: 'checkin', kind: 'checkin', title: 'Good morning check-in', sub: 'See your plan', mins: 10, required: false, task: { type: 'checkin' } };
     let seg1, seg2, seg3;
     if (type === 'drive') {
@@ -258,7 +260,7 @@
       seg3 = [mkLearn(k, d, 'learn2', t2, L), Object.assign(mkFrom(k, 'carD', 'car', C.car, i * 3 + 5, 'Car game'), { mins: 50 })];
     } else {
       const away = type === 'away';
-      seg1 = [checkin, logoSlot, mkLearn(k, d, 'learn1', t1, L), mkPaper(k, d, t1, L, i), logoSlot ? null : mkInterest(k, d, i),
+      seg1 = [checkin, away ? null : choreSlot, logoSlot, mkLearn(k, d, 'learn1', t1, L), mkPaper(k, d, t1, L, i), logoSlot ? null : mkInterest(k, d, i),
         Object.assign(mkFrom(k, 'outdoor', 'outdoor', away ? C.outdoorAny : kidPool(k, 'outdoorHome'), i, away ? 'Outdoor' : 'Outdoor · backyard'), { mins: 40 })];
       seg2 = [mkFrom(k, 'reading', 'reading', kidPool(k, 'readingTasks'), i, 'Reading'), mkHeart(k, i),
         Object.assign(mkFrom(k, 'creative', 'creative', away ? C.awayCreative : kidPool(k, 'creative'), i, 'Creative'), { mins: 45 })];
@@ -329,7 +331,7 @@
   const canSay = k => k && k.readAloud !== 'off';
 
   // ---------- rendering ----------
-  const ICON = { heart: '💛', logo: '✨', checkin: '🌅', learn: '🧠', paper: '✏️', interest: '🔭', outdoor: '🌳', meal: '🍎', ipad: '📱', reading: '📖', creative: '🎨', challenge: '🛠️', movie: '🎬', event: '📍', journal: '📓', car: '🚗', free: '🪁' };
+  const ICON = { chores: '🧹', heart: '💛', logo: '✨', checkin: '🌅', learn: '🧠', paper: '✏️', interest: '🔭', outdoor: '🌳', meal: '🍎', ipad: '📱', reading: '📖', creative: '🎨', challenge: '🛠️', movie: '🎬', event: '📍', journal: '📓', car: '🚗', free: '🪁' };
   const AVATARS = ['🚀', '🦄', '🦖', '🐶', '🐱', '🦊', '🐼', '🐨', '🦘', '🐬', '🦈', '🐙', '🦋', '🐝', '🦁', '🐯', '🐸', '🦉', '⚽', '🎨', '🎸', '🌈', '⭐', '🤖'];
   const COLOURS = ['#2F6FED', '#9B51E0', '#E0457B', '#F2994A', '#27AE60', '#00A3C4', '#EB5757', '#5B5BD6'];
 
@@ -511,6 +513,7 @@
     const p = getProg(k, d), done = !!p.done[s.key], t = s.task || {};
     if (t.type === 'quiz') { return startQuiz(k, d, s); }
     if (t.type === 'scenario') { return startScenario(k, d, s); }
+    if (t.type === 'chores') { return vChores(k, d, s); }
     if (t.type === 'breathe') { UI.br = { from: s.key, date: d, tech: null, finished: false, feel: null, back: 'today' }; UI.view = 'breathe'; return vBreathe(); }
     if (t.type === 'logo') {
       const intro = 'Your first quest: design your own Holiday Quest logo! Real designers start with what they love. Your logo will be on your quest every single day.';
@@ -608,11 +611,13 @@
         <div class="kpis"><div><b>${dn}/${req.length}</b><small>quests today</small></div><div><b>${weekStars(k, t)}/${+prize.target || 40}</b><small>stars this week</small></div><div><b>${avg == null ? '–' : avg + '%'}</b><small>quiz average</small></div><div><b>${nextShare}%</b><small>at next-year level</small></div></div>
         <div class="row"><span>📱 Morning iPad: ${un.am ? '✅ unlocked' : '🔒 ' + un.amLeft.length + ' left'}</span>${!un.am ? `<button class="btn small" data-act="unlock" data-arg="${id}|am">Unlock</button>` : ''}</div>
         <div class="row"><span>📱 Afternoon iPad: ${un.pm ? '✅ unlocked' : '🔒 ' + un.pmLeft.length + ' left'}</span>${!un.pm ? `<button class="btn small" data-act="unlock" data-arg="${id}|pm">Unlock</button>` : ''}</div>
+        ${C.chores ? (() => { const st = p.chores || { picked: [], done: [] }; const all = [...(C.chores.must.both || []), ...(C.chores.must[id] || []), ...C.chores.menu]; const lab = x => { const m = all.find(z => z.id === x); return m ? m.icon + ' ' + m.label : x; }; return `<p>🧹 Jobs: ${st.done.length ? st.done.map(x => esc(lab(x)) + ' ✓').join(', ') : '<span class="muted">none ticked yet</span>'}${st.picked.filter(x => !st.done.includes(x)).length ? ' · picked: ' + st.picked.filter(x => !st.done.includes(x)).map(x => esc(lab(x))).join(', ') : ''}</p>`; })() : ''}
         ${p.mood ? `<p>Mood check-in: <span class="bigmood">${esc(p.mood)}</span></p>` : ''}
         ${last.length ? `<h3>Recent quizzes</h3><ul class="mini">${last.map(h => `<li>${esc(nice(h.date))} · ${esc(C.topicNames[h.topic] || h.topic)} (Yr ${h.year}) · <b>${h.score}/${h.total}</b></li>`).join('')}</ul>` : ''}
         <button class="btn small" data-act="preview" data-arg="${id}">👀 See ${esc(k.name)}'s plan</button></div>`;
     }).join('');
-    return `<div class="row"><label>Date</label><input type="date" id="pdate" value="${t}" data-change="pdate"></div>${cards}
+    const dw = C.chores ? KID_IDS.map(id => { const st = (getProg(S.kids[id], t).chores) || { picked: [], done: [] }; return st.picked.includes('dishwasher') ? S.kids[id].name + (st.done.includes('dishwasher') ? ' ✓ done' : ' (picked, not done yet)') : null; }).filter(Boolean) : [];
+    return `<div class="row"><label>Date</label><input type="date" id="pdate" value="${t}" data-change="pdate"></div>${C.chores ? `<div class="banner ${dw.length ? 'info' : 'adult'}">🍽️ Dishwasher today: ${dw.length ? esc(dw.join(', ')) : 'nobody has picked it yet'}</div>` : ''}${cards}
       <div class="card"><h2>Kids' answers for Claude</h2><p class="muted">After onboarding, copy this and paste it to Claude to get custom quests.</p><button class="btn" data-act="copyAnswers">📋 Copy answers</button><textarea id="answersBox" rows="6" readonly class="hidden"></textarea></div>`;
   }
   function pCalendar() {
@@ -1121,7 +1126,56 @@
   };
   const GROWTH = ['Mistakes help your brain grow 🌱', 'Tricky ones make you stronger 💪', 'You can\'t do it YET. Keep going!', 'Good try! Read the tip and you\'ll get the next one.', 'Every expert was once a beginner 🚀'];
 
-  Object.assign(ACT, LOGO_ACT, HEART_ACT); Object.assign(CHANGE, LOGO_CHANGE);
+
+  // ---------- Jobs (chores) ----------
+  const otherKid = k => S.kids[KID_IDS.find(id => id !== k.id)];
+  function choreState(k, d, create) { const p = getProg(k, d, create); if (create && !p.chores) p.chores = { picked: [], done: [] }; return p.chores || { picked: [], done: [] }; }
+  function choreLists(k) {
+    const must = [...((C.chores.must || {}).both || []), ...((C.chores.must || {})[k.id] || [])];
+    const menu = (C.chores.menu || []).filter(m => !m.who || m.who === 'both' || m.who === k.id);
+    return { must, menu };
+  }
+  function choresComplete(k, d) {
+    const st = choreState(k, d), { must } = choreLists(k);
+    const mustOk = must.filter(m => !m.optional).every(m => st.done.includes(m.id));
+    const pickOk = st.picked.some(id => st.done.includes(id));
+    return mustOk && pickOk;
+  }
+  function vChores(k, d, s) {
+    const st = choreState(k, d), { must, menu } = choreLists(k), ok = getProg(k, d).done[s.key];
+    const ok2 = otherKid(k), oSt = ok2 ? choreState(ok2, d) : { picked: [] };
+    const row = m => `<li class="${st.done.includes(m.id) ? 'ticked' : ''}" data-act="choreTick" data-arg="${esc(m.id)}">${m.icon} ${esc(m.label)}${m.optional ? ' <small class="muted">(after dinner)</small>' : ''}</li>`;
+    const picks = menu.map(m => {
+      const takenBy = m.shared && oSt.picked.includes(m.id) && !st.picked.includes(m.id) ? ok2.name : null;
+      return `<button class="chip ${st.picked.includes(m.id) ? 'on' : ''}" data-act="chorePick" data-arg="${esc(m.id)}" ${takenBy ? 'disabled' : ''}>${m.icon} ${esc(m.label)}${takenBy ? ` · ${esc(takenBy)}'s got it` : ''}</button>`;
+    }).join('');
+    const pickedRows = menu.filter(m => st.picked.includes(m.id)).map(row).join('');
+    const complete = choresComplete(k, d);
+    const say = 'Jobs time! Every day: ' + must.map(m => m.label).join(', ') + '. Then pick a job you want to do today.';
+    return `<div class="taskview"><header class="khead"><button class="back" data-act="toToday">←</button><div class="kt"><h1>🧹 Jobs time</h1><p>Helping out at home · about 15 min</p></div></header>
+      ${canSay(k) ? sayBtn(say, 'Read to me') : ''}<span data-autosay="${esc(say)}"></span>
+      <h3>Every day</h3><ol class="steps tick">${must.map(row).join('')}</ol>
+      ${!st.picked.includes('dishwasher') && !oSt.picked.includes('dishwasher') ? `<div class="banner adult">🍽️ Someone needs to empty the dishwasher today. Will it be you${ok2 ? ' or ' + esc(ok2.name) : ''}?</div>` : ''}
+      <h3>You choose: pick a job for today</h3><div class="chips left">${picks}</div>
+      ${pickedRows ? `<h3>Your job${st.picked.length > 1 ? 's' : ''} (tap when done)</h3><ol class="steps tick">${pickedRows}</ol>` : '<p class="muted">Pick at least one. Pick two if you\'re feeling extra helpful! 💪</p>'}
+      <div class="actions">${ok ? '<div class="donebig">✅ Jobs done! +1 ⭐</div>' : `<button class="btn big" data-act="choresDone" ${complete ? '' : 'disabled'}>Jobs done ⭐</button><p class="muted">${complete ? 'Nice work, helper!' : 'Tick your bedroom and your chosen job to finish.'}</p>`}</div></div>`;
+  }
+  const CHORE_ACT = {
+    choreTick: id => { const k = kid(), st = choreState(k, UI.date, true), i = st.done.indexOf(id); if (i >= 0) st.done.splice(i, 1); else st.done.push(id); saveKid(k.id); UI._keepScroll = true; render(); },
+    chorePick: id => {
+      const k = kid(), st = choreState(k, UI.date, true), i = st.picked.indexOf(id);
+      if (i >= 0) { st.picked.splice(i, 1); st.done = st.done.filter(x => x !== id); }
+      else {
+        const m = (C.chores.menu || []).find(x => x.id === id), o = otherKid(k);
+        if (m && m.shared && o && choreState(o, UI.date).picked.includes(id)) { UI.toast = o.name + ' already picked that one'; render(); return; }
+        st.picked.push(id);
+      }
+      saveKid(k.id); UI._keepScroll = true; render();
+    },
+    choresDone: () => { const k = kid(); if (!choresComplete(k, UI.date)) return; getProg(k, UI.date, true).done.chores = Date.now(); saveKid(k.id); UI.toast = '+1 ⭐ Super helper!'; UI.view = 'today'; render(); }
+  };
+
+  Object.assign(ACT, LOGO_ACT, HEART_ACT, CHORE_ACT); Object.assign(CHANGE, LOGO_CHANGE);
 
   // ---------- boot ----------
   Store.load();
