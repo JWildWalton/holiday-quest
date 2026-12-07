@@ -191,6 +191,7 @@
       if (topic === 'spelling') return Object.assign(base, { title: 'Spelling practice (paper)', sub: 'Year ' + y + ' words', task: { type: 'spelling', words: ws.words, steps: ['Look at each word and say it out loud.', 'Cover it up and write it on paper.', 'Check it. Fix any mistakes.', 'Write a sentence using 3 of the words.'] } });
       return Object.assign(base, { title: C.topicNames[topic] + ' worksheet (paper)', sub: 'Year ' + y + ' · 8 questions', task: { type: 'worksheet', items: ws.items, steps: ['Write the question numbers 1–8 on paper.', 'Work out each answer and write it down. Show your working!', 'When you\'re done, ask a grown-up to check with the answer key.'] } });
     }
+    if (topic === 'science' && C.sciencePaper) { const sc = cycle(C.sciencePaper[band], k.id + 'sci', i); return Object.assign(base, { kind: 'paper', title: sc.title, sub: 'Science experiment', task: { type: 'steps', steps: sc.steps } }); }
     if (topic === 'reading') { const r = cycle(kidPool(k, 'readingTasks'), k.id + 'rp', i + 2); return Object.assign(base, { title: r.title, sub: 'Reading on paper', task: { type: 'steps', steps: r.steps } }); }
     const p = cycle(C.writingPrompts[band], k.id + 'wp', i);
     const ws = kidSpec(k, 'writingSteps');
@@ -198,11 +199,15 @@
   }
   function mkInterest(k, d, i) {
     const custom = C.kidTasks && C.kidTasks[k.id] && C.kidTasks[k.id].interest;
-    if (custom && custom.length && i % 2 === 0) { const t = cycle(custom, k.id + 'ci', i / 2); return { key: 'interest', kind: 'interest', title: t.title, sub: 'Interest quest', mins: t.mins || 30, required: true, task: { type: 'steps', steps: t.steps, materials: t.materials, adult: t.adult } }; }
+    if (custom && custom.length && i % 3 !== 2) { const t = cycle(custom, k.id + 'ci', i - Math.floor(i / 3)); return { key: 'interest', kind: 'interest', title: t.title, sub: 'Interest quest', mins: t.mins || 30, required: true, task: { type: 'steps', steps: t.steps, materials: t.materials, adult: t.adult } }; }
     const L = interestList(k), topic = L[i % L.length], tpl = cycle(C.interestTemplates, k.id + 'it', i);
     void custom;
     const rep = s => s.split('{t}').join(topic);
     return { key: 'interest', kind: 'interest', title: rep(tpl.title), sub: 'Interest quest · ' + topic, mins: tpl.mins || 30, required: true, task: { type: 'steps', steps: tpl.steps.map(rep), adult: tpl.adult } };
+  }
+  function bonusFor(k, d) {
+    const list = (C.bonusDaily && C.bonusDaily[k.id]) || [];
+    return list.filter(b => (!b.from || d >= b.from) && (!b.until || d <= b.until)).map(b => ({ key: b.key, kind: 'bonus', bonus: true, title: b.title, sub: 'Bonus ⭐ · anytime', mins: b.mins || 10, required: false, task: { type: 'steps', steps: b.steps } }));
   }
   function mkHeart(k, i, required) {
     const pool = (C.heart && C.heart[+k.year <= 4 ? 'L' : 'U']) || [];
@@ -237,6 +242,7 @@
         { key: 'ipad_pm', kind: 'ipad', half: 'pm', title: 'iPad time #2', mins: IP }
       ];
       events.forEach(e => slots.push({ key: 'ev_' + e.id, kind: 'event', title: e.title, sub: (e.start ? fmt(toMin(e.start)) : '') + (e.end ? '–' + fmt(toMin(e.end)) : '') }));
+      bonusFor(k, d).forEach(b => slots.unshift(b));
       return { type, untimed: true, slots, note: di.note || '' };
     }
 
@@ -290,6 +296,7 @@
       out.push({ key: 'ev_' + e.id, kind: 'event', start: s, end: en, title: e.title, sub: 'Planned by Mum & Dad' });
       out.push({ key: 'evj_' + e.id, kind: 'journal', start: en, end: en + 15, half: en <= LU ? 'am' : 'pm', required: true, title: 'After ' + e.title + ': quick journal', sub: '15 min', task: { type: 'steps', steps: ['Write the date and what you did: ' + e.title + '.', 'Write 3 things you saw or learned.', 'Draw your favourite moment.', 'Rate it out of 10!'] } });
     });
+    if (type !== 'drive' && type !== 'away') bonusFor(k, d).forEach(b => out.push(Object.assign({ start: -1, end: -1 }, b)));
     out.sort((a, b) => a.start - b.start || (a.fixed ? -1 : 1));
     return { type, slots: out, note: di.note || '', movie: !!di.movie };
   }
@@ -331,7 +338,7 @@
   const canSay = k => k && k.readAloud !== 'off';
 
   // ---------- rendering ----------
-  const ICON = { chores: '🧹', heart: '💛', logo: '✨', checkin: '🌅', learn: '🧠', paper: '✏️', interest: '🔭', outdoor: '🌳', meal: '🍎', ipad: '📱', reading: '📖', creative: '🎨', challenge: '🛠️', movie: '🎬', event: '📍', journal: '📓', car: '🚗', free: '🪁' };
+  const ICON = { bonus: '🧝', chores: '🧹', heart: '💛', logo: '✨', checkin: '🌅', learn: '🧠', paper: '✏️', interest: '🔭', outdoor: '🌳', meal: '🍎', ipad: '📱', reading: '📖', creative: '🎨', challenge: '🛠️', movie: '🎬', event: '📍', journal: '📓', car: '🚗', free: '🪁' };
   const AVATARS = ['🚀', '🦄', '🦖', '🐶', '🐱', '🦊', '🐼', '🐨', '🦘', '🐬', '🦈', '🐙', '🦋', '🐝', '🦁', '🐯', '🐸', '🦉', '⚽', '🎨', '🎸', '🌈', '⭐', '🤖'];
   const COLOURS = ['#2F6FED', '#9B51E0', '#E0457B', '#F2994A', '#27AE60', '#00A3C4', '#EB5757', '#5B5BD6'];
 
@@ -486,7 +493,7 @@
       ${doneN === req.length && req.length ? `<div class="celebrate">🎉 All quests done today! Amazing work, ${esc(k.name)}!</div>` : ''}</div>`;
   }
   function slotCard(k, d, s, p, un, untimed) {
-    const time = untimed ? '' : `<div class="time">${fmt(s.start)}</div>`;
+    const time = (untimed || s.bonus) ? (s.bonus && !untimed ? '<div class="time">Bonus</div>' : '') : `<div class="time">${fmt(s.start)}</div>`;
     const done = !!p.done[s.key];
     if (s.kind === 'meal' || s.kind === 'free') return `<div class="slot passive ${s.kind}">${time}<div class="ic">${s.kind === 'meal' ? (s.key === 'lunch' ? '🥪' : '🍎') : '🪁'}</div><div class="body"><b>${esc(s.title)}</b></div></div>`;
     if (s.kind === 'event') return `<div class="slot event">${time}<div class="ic">📍</div><div class="body"><b>${esc(s.title)}</b><small>${esc(s.sub || '')}</small></div></div>`;
@@ -502,7 +509,7 @@
     const q = p.quiz[s.key];
     const tag = s.next ? `<span class="tag next">Next-year challenge 💪</span>` : '';
     const sc = q ? ` · ${q.score}/${q.total}` : '';
-    return `<button class="slot task ${done ? 'done' : ''}" data-act="slot" data-arg="${esc(s.key)}">${time}<div class="ic">${ICON[s.kind] || '⭐'}</div><div class="body"><b>${esc(s.title)}</b><small>${esc(s.sub || '')}${s.mins && s.mins < 999 && !untimed ? ' · ' + (s.end - s.start) + ' min' : ''}${sc}</small>${tag}</div><div class="chk">${done ? '✅' : (s.required ? '○' : '')}</div></button>`;
+    return `<button class="slot task ${done ? 'done' : ''}" data-act="slot" data-arg="${esc(s.key)}">${time}<div class="ic">${ICON[s.kind] || '⭐'}</div><div class="body"><b>${esc(s.title)}</b><small>${esc(s.sub || '')}${s.mins && s.mins < 999 && !untimed ? ' · ' + (s.bonus ? s.mins : s.end - s.start) + ' min' : ''}${sc}</small>${tag}</div><div class="chk">${done ? '✅' : (s.required ? '○' : '')}</div></button>`;
   }
   const findSlot = (k, d, key) => buildPlan(k, d).slots.find(s => s.key === key);
 
