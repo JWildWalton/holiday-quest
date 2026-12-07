@@ -526,11 +526,13 @@
   // Time lock: a quest opens at its start time (no racing ahead). Parents' preview is never locked.
   function nowMinutes() { const q = qp.get('time'); if (q && /^\d{1,2}:\d{2}$/.test(q)) return toMin(q); const n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
   function lockAt(d, s) {
-    if (UI.preview || !s || s.bonus || s.start == null || s.start < 0) return null;
+    if (UI.preview || !s) return null;
+    const st0 = s.bonus ? toMin(S.settings.dayStart || '08:00') : s.start; // bonus quests open from the start of the day
+    if (st0 == null || st0 < 0) return null;
     const t = todayStr();
     if (d < t) return null;
-    if (d > t) return s.start;
-    return nowMinutes() >= s.start ? null : s.start;
+    if (d > t) return st0;
+    return nowMinutes() >= st0 ? null : st0;
   }
 
   // --- task detail ---

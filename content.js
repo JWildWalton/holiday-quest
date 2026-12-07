@@ -1761,3 +1761,7 @@ window.HQ_CONTENT.version = 'v5-no-parent-needed';
   C.readingTasks.forEach(r => { r.steps = r.steps.map(x => x.replace(/your book/g, 'your library book').replace(/^Read for 15 minutes\.?/, 'Read your library book for 15 minutes.')); });
 })(window.HQ_CONTENT);
 window.HQ_CONTENT.version = 'v6-uno-library';
+
+/* ---- v7: Elf watch for Oscar too ---- */
+window.HQ_CONTENT.bonusDaily.oscar = window.HQ_CONTENT.bonusDaily.ruby.map(b => Object.assign({}, b));
+window.HQ_CONTENT.version = 'v7-elf-both';
