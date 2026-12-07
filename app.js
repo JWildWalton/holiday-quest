@@ -216,6 +216,13 @@
     const task = t.kind === 'scenario' ? { type: 'scenario', item: t } : t.kind === 'breathe' ? { type: 'breathe' } : { type: 'steps', steps: t.steps, materials: t.materials, adult: t.adult };
     return { key: 'heart', kind: 'heart', title: t.title, sub, mins: 20, required: required !== false, task };
   }
+  // Shared activities: same pick for both kids on a date, so parents prep one thing
+  const dayOrd = d => Math.max(0, Math.round((parse(d) - parse(S.settings.range.start)) / 864e5));
+  const sharedOutdoor = () => [...KID_IDS.flatMap(id => (C.kidTasks && C.kidTasks[id] && C.kidTasks[id].outdoorHome) || []), ...C.outdoorHome];
+  function mkShared(key, kind, pool, idx, label, seedKey) {
+    const t = cycle(pool, 'shared-' + (seedKey || key), idx); if (!t) return null;
+    return { key, kind, shared: true, title: t.title, sub: label + ' · together', mins: t.mins || 30, required: true, task: { type: 'steps', steps: t.steps, materials: t.materials, adult: t.adult } };
+  }
   function mkFrom(k, key, kind, pool, i, label, required) {
     const t = cycle(pool, k.id + key, i);
     if (!t) return null;
@@ -225,7 +232,7 @@
   function buildPlan(k, d) {
     const st = S.settings, type = kidType(k, d);
     if (type === 'none' || type === 'off') return { type, slots: [], note: (st.days[d] || {}).note || '' };
-    const { i } = dayIdx(k, d), L = +st.learnMins || 30, IP = +st.ipadMins || 45;
+    const { i } = dayIdx(k, d), o = dayOrd(d), L = +st.learnMins || 30, IP = +st.ipadMins || 45;
     const di = st.days[d] || {};
     const events = (di.events || []).filter(e => !e.who || e.who === 'both' || e.who === k.id);
     const stt = struggleTopics(k), t1 = stt[i % stt.length];
@@ -261,17 +268,17 @@
     const checkin = { key: 'checkin', kind: 'checkin', title: 'Good morning check-in', sub: 'See your plan', mins: 10, required: false, task: { type: 'checkin' } };
     let seg1, seg2, seg3;
     if (type === 'drive') {
-      seg1 = [checkin, logoSlot, mkLearn(k, d, 'learn1', t1, L), Object.assign(mkFrom(k, 'carA', 'car', C.car, i * 3, 'Car game'), { mins: 40 }), Object.assign(mkFrom(k, 'carB', 'car', C.car, i * 3 + 1, 'Car game'), { mins: 40 })];
-      seg2 = [mkFrom(k, 'reading', 'reading', C.driveReading, i, 'Reading / audiobook'), mkHeart(k, i), Object.assign(mkFrom(k, 'carC', 'car', C.car, i * 3 + 2, 'Car game'), { mins: 40 })];
-      seg3 = [mkLearn(k, d, 'learn2', t2, L), Object.assign(mkFrom(k, 'carD', 'car', C.car, i * 3 + 5, 'Car game'), { mins: 50 })];
+      seg1 = [checkin, logoSlot, mkLearn(k, d, 'learn1', t1, L), Object.assign(mkShared('carA', 'car', C.car, o * 4, 'Car game', 'car'), { mins: 40 }), Object.assign(mkShared('carB', 'car', C.car, o * 4 + 1, 'Car game', 'car'), { mins: 40 })];
+      seg2 = [mkFrom(k, 'reading', 'reading', C.driveReading, i, 'Reading / audiobook'), mkHeart(k, i), Object.assign(mkShared('carC', 'car', C.car, o * 4 + 2, 'Car game', 'car'), { mins: 40 })];
+      seg3 = [mkLearn(k, d, 'learn2', t2, L), Object.assign(mkShared('carD', 'car', C.car, o * 4 + 3, 'Car game', 'car'), { mins: 50 })];
     } else {
       const away = type === 'away';
       seg1 = [checkin, away ? null : choreSlot, logoSlot, mkLearn(k, d, 'learn1', t1, L), mkPaper(k, d, t1, L, i), logoSlot ? null : mkInterest(k, d, i),
-        Object.assign(mkFrom(k, 'outdoor', 'outdoor', away ? C.outdoorAny : kidPool(k, 'outdoorHome'), i, away ? 'Outdoor' : 'Outdoor · backyard'), { mins: 40 })];
+        Object.assign(away ? mkShared('outdoor', 'outdoor', C.outdoorAny, o, 'Outdoor', 'outany') : mkShared('outdoor', 'outdoor', sharedOutdoor(), o, 'Outdoor · backyard', 'outhome'), { mins: 40 })];
       seg2 = [mkFrom(k, 'reading', 'reading', kidPool(k, 'readingTasks'), i, 'Reading'), mkHeart(k, i),
-        Object.assign(mkFrom(k, 'creative', 'creative', away ? C.awayCreative : kidPool(k, 'creative'), i, 'Creative'), { mins: 45 })];
+        Object.assign(mkShared('creative', 'creative', away ? C.awayCreative : C.creative, o, 'Creative'), { mins: 45 })];
       seg3 = di.movie ? [{ key: 'movie', kind: 'movie', title: 'Movie time! 🍿', sub: 'Pick a movie with a grown-up', mins: 999, required: false }]
-        : [mkLearn(k, d, 'learn2', t2, L), Object.assign(mkFrom(k, 'challenge', 'challenge', away ? C.outdoorAny : (i % 2 ? C.build : kidPool(k, 'outdoorHome')), away ? i + 3 : Math.floor(i / 2) + 5, away ? 'Outdoor' : (i % 2 ? 'Build challenge' : 'Active challenge')), { mins: 50 })];
+        : [mkLearn(k, d, 'learn2', t2, L), Object.assign(away ? mkShared('challenge', 'challenge', C.outdoorAny, o + 3, 'Outdoor', 'outany') : (o % 2 ? mkShared('challenge', 'challenge', C.build, Math.floor(o / 2), 'Build challenge', 'build') : mkShared('challenge', 'challenge', sharedOutdoor(), o + 7, 'Active challenge', 'outhome')), { mins: 50 })];
     }
     const segs = [[S0, MT, 'am', seg1], [MT + mm.morningTea + IP, LU, 'pm', seg2], [LU + mm.lunch, AT, 'pm', seg3]];
     segs.forEach(([a, b, half, list]) => {
@@ -502,22 +509,35 @@
       const half = s.half, ok = un[half], left = half === 'am' ? un.amLeft : un.pmLeft, tm = p.ipad[half];
       let inner;
       if (!ok) inner = `<small>🔒 Finish ${left.length} more ${half === 'am' ? 'morning' : 'afternoon'} quest${left.length === 1 ? '' : 's'} to unlock</small>`;
+      else if (!tm && lockAt(d, s) != null) inner = `<small>✅ Earned! 🔒 Starts at ${fmt(s.start)}</small>`;
       else if (!tm) inner = `<button class="btn small" data-act="ipadStart" data-arg="${half}">Start ${S.settings.ipadMins} min ▶</button>`;
       else { const remain = Math.max(0, Math.round((tm.start + S.settings.ipadMins * 60000 - Date.now()) / 1000)); inner = remain > 0 ? `<span class="timer" data-timer="${tm.start}">${Math.floor(remain / 60)}:${pad(remain % 60)} left</span>` : `<small>Time's up! ✅</small>`; }
       return `<div class="slot ipad ${ok ? 'unlocked' : 'locked'}">${time}<div class="ic">${ok ? '📱' : '🔒'}</div><div class="body"><b>${esc(s.title)} · ${S.settings.ipadMins} min</b>${inner}</div></div>`;
     }
+    const lk = !done ? lockAt(d, s) : null;
+    if (lk != null) return `<button class="slot task locked" data-act="slotLocked" data-arg="${lk}">${time}<div class="ic">${ICON[s.kind] || '⭐'}</div><div class="body"><b>${esc(s.title)}</b><small>🔒 Opens at ${fmt(lk)}</small></div><div class="chk">🔒</div></button>`;
     const q = p.quiz[s.key];
     const tag = s.next ? `<span class="tag next">Next-year challenge 💪</span>` : '';
     const sc = q ? ` · ${q.score}/${q.total}` : '';
     return `<button class="slot task ${done ? 'done' : ''}" data-act="slot" data-arg="${esc(s.key)}">${time}<div class="ic">${ICON[s.kind] || '⭐'}</div><div class="body"><b>${esc(s.title)}</b><small>${esc(s.sub || '')}${s.mins && s.mins < 999 && !untimed ? ' · ' + (s.bonus ? s.mins : s.end - s.start) + ' min' : ''}${sc}</small>${tag}</div><div class="chk">${done ? '✅' : (s.required ? '○' : '')}</div></button>`;
   }
   const findSlot = (k, d, key) => buildPlan(k, d).slots.find(s => s.key === key);
+  // Time lock: a quest opens at its start time (no racing ahead). Parents' preview is never locked.
+  function nowMinutes() { const q = qp.get('time'); if (q && /^\d{1,2}:\d{2}$/.test(q)) return toMin(q); const n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+  function lockAt(d, s) {
+    if (UI.preview || !s || s.bonus || s.start == null || s.start < 0) return null;
+    const t = todayStr();
+    if (d < t) return null;
+    if (d > t) return s.start;
+    return nowMinutes() >= s.start ? null : s.start;
+  }
 
   // --- task detail ---
   function vTask() {
     const k = kid(), d = UI.date, s = findSlot(k, d, UI.key);
     if (!s) { UI.view = 'today'; return vToday(); }
     const p = getProg(k, d), done = !!p.done[s.key], t = s.task || {};
+    if (!done && lockAt(d, s) != null) { UI.toast = 'This quest opens at ' + fmt(lockAt(d, s)); UI.view = 'today'; return vToday(); }
     if (t.type === 'quiz') { return startQuiz(k, d, s); }
     if (t.type === 'scenario') { return startScenario(k, d, s); }
     if (t.type === 'chores') { return vChores(k, d, s); }
@@ -624,7 +644,10 @@
         <button class="btn small" data-act="preview" data-arg="${id}">👀 See ${esc(k.name)}'s plan</button></div>`;
     }).join('');
     const dw = C.chores ? KID_IDS.map(id => { const st = (getProg(S.kids[id], t).chores) || { picked: [], done: [] }; return st.picked.includes('dishwasher') ? S.kids[id].name + (st.done.includes('dishwasher') ? ' ✓ done' : ' (picked, not done yet)') : null; }).filter(Boolean) : [];
-    return `<div class="row"><label>Date</label><input type="date" id="pdate" value="${t}" data-change="pdate"></div>${C.chores ? `<div class="banner ${dw.length ? 'info' : 'adult'}">🍽️ Dishwasher today: ${dw.length ? esc(dw.join(', ')) : 'nobody has picked it yet'}</div>` : ''}${cards}
+    const shp = KID_IDS.map(id => buildPlan(S.kids[id], t)).find(pl => pl.slots && pl.slots.some(x => x.shared));
+    const shared = shp ? shp.slots.filter(x => x.shared) : [];
+    const sharedHtml = shared.length ? `<div class="card"><h2>👫 Doing together today</h2><p class="muted">Same for both kids, so you only prep once.</p><ul class="mini">${shared.map(x => `<li><b>${x.start != null && x.start >= 0 ? esc(fmt(x.start)) + ' · ' : ''}${esc(x.title)}</b>${x.task && x.task.materials && x.task.materials.length ? '<br><small>Needs: ' + esc(x.task.materials.join(', ')) + '</small>' : ''}${x.task && x.task.adult ? ' <small>🧑 adult help</small>' : ''}</li>`).join('')}</ul></div>` : '';
+    return `<div class="row"><label>Date</label><input type="date" id="pdate" value="${t}" data-change="pdate"></div>${sharedHtml}${C.chores ? `<div class="banner ${dw.length ? 'info' : 'adult'}">🍽️ Dishwasher today: ${dw.length ? esc(dw.join(', ')) : 'nobody has picked it yet'}</div>` : ''}${cards}
       <div class="card"><h2>Kids' answers for Claude</h2><p class="muted">After onboarding, copy this and paste it to Claude to get custom quests.</p><button class="btn" data-act="copyAnswers">📋 Copy answers</button><textarea id="answersBox" rows="6" readonly class="hidden"></textarea></div>`;
   }
   function pCalendar() {
@@ -748,7 +771,8 @@
       render();
     },
     quizPractice: () => { const k = kid(); const s = findSlot(k, UI.date, UI.key) || UI.quiz.slot; startQuiz(k, UI.date, s, true); render(); },
-    ipadStart: half => { const k = kid(), p = getProg(k, UI.date, true); if (!p.ipad[half]) { p.ipad[half] = { start: Date.now() }; saveKid(k.id); } render(); },
+    slotLocked: m => { UI.toast = '⏰ Not yet! This one opens at ' + fmt(+m) + '. Finish your earlier quests first.'; UI._keepScroll = true; render(); },
+    ipadStart: half => { const k = kid(), s0 = buildPlan(k, UI.date).slots.find(x => x.key === 'ipad_' + half); if (s0 && lockAt(UI.date, s0) != null) { UI.toast = 'iPad time starts at ' + fmt(s0.start); render(); return; } const p = getProg(k, UI.date, true); if (!p.ipad[half]) { p.ipad[half] = { start: Date.now() }; saveKid(k.id); } render(); },
     // parent
     ptab: t => { UI.ptab = t; render(); },
     parentBack: () => { UI.preview = false; UI.view = 'parent'; UI.ptab = 'dash'; render(); },
@@ -835,6 +859,13 @@
     const el = e.target.closest('[data-change]'); if (!el) return;
     const fn = CHANGE[el.dataset.change]; if (fn) fn(el.dataset.arg, el, e);
   });
+  let lockSig = '';
+  setInterval(() => {
+    if (UI.view !== 'today' || UI.preview || !UI.kidId) return;
+    const k = kid(), d = UI.date || todayStr(), sig = buildPlan(k, d).slots.map(x => lockAt(d, x) == null ? 1 : 0).join('');
+    if (lockSig && sig !== lockSig) { UI._keepScroll = true; render(); }
+    lockSig = sig;
+  }, 20000);
   setInterval(() => {
     document.querySelectorAll('[data-timer]').forEach(el => {
       const remain = Math.max(0, Math.round((+el.dataset.timer + S.settings.ipadMins * 60000 - Date.now()) / 1000));
