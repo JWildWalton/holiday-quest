@@ -265,6 +265,7 @@
     ];
     const logoSlot = (!k.logo || !!(((k.progress || {})[d] || {}).done || {}).logo) ? { key: 'logo', kind: 'logo', title: 'Design your Holiday Quest logo', sub: 'Logo Lab · your first quest!', mins: 40, required: true, task: { type: 'logo' } } : null;
     const choreSlot = C.chores ? { key: 'chores', kind: 'chores', title: 'Jobs time', sub: k.id === 'oscar' ? 'Bedroom, Perry + pick a job' : 'Bedroom + pick a job', mins: 15, required: true, task: { type: 'chores' } } : null;
+    const libSlot = () => ({ key: 'library', kind: 'reading', title: 'Library book time 📚', sub: 'Quiet reading', mins: 20, required: true, task: { type: 'library' } });
     const checkin = { key: 'checkin', kind: 'checkin', title: 'Good morning check-in', sub: 'See your plan', mins: 10, required: false, task: { type: 'checkin' } };
     let seg1, seg2, seg3;
     if (type === 'drive') {
@@ -275,10 +276,10 @@
       const away = type === 'away';
       seg1 = [checkin, away ? null : choreSlot, logoSlot, mkLearn(k, d, 'learn1', t1, L), mkPaper(k, d, t1, L, i), logoSlot ? null : mkInterest(k, d, i),
         Object.assign(away ? mkShared('outdoor', 'outdoor', C.outdoorAny, o, 'Outdoor', 'outany') : mkShared('outdoor', 'outdoor', sharedOutdoor(), o, 'Outdoor · backyard', 'outhome'), { mins: 40 })];
-      seg2 = [mkFrom(k, 'reading', 'reading', kidPool(k, 'readingTasks'), i, 'Reading'), mkHeart(k, i),
-        Object.assign(mkShared('creative', 'creative', away ? C.awayCreative : C.creative, o, 'Creative'), { mins: 45 })];
+      seg2 = [Object.assign(mkFrom(k, 'reading', 'reading', kidPool(k, 'readingTasks'), i, 'Reading · library book'), { mins: 30 }), mkHeart(k, i),
+        Object.assign(mkShared('creative', 'creative', away ? C.awayCreative : C.creative, o, 'Creative'), { mins: 35 })];
       seg3 = di.movie ? [{ key: 'movie', kind: 'movie', title: 'Movie time! 🍿', sub: 'Pick a movie with a grown-up', mins: 999, required: false }]
-        : [mkLearn(k, d, 'learn2', t2, L), Object.assign(away ? mkShared('challenge', 'challenge', C.outdoorAny, o + 3, 'Outdoor', 'outany') : (o % 2 ? mkShared('challenge', 'challenge', C.build, Math.floor(o / 2), 'Build challenge', 'build') : mkShared('challenge', 'challenge', sharedOutdoor(), o + 7, 'Active challenge', 'outhome')), { mins: 50 })];
+        : [mkLearn(k, d, 'learn2', t2, L), libSlot(), Object.assign(away ? mkShared('challenge', 'challenge', C.outdoorAny, o + 3, 'Outdoor', 'outany') : (o % 2 ? mkShared('challenge', 'challenge', C.build, Math.floor(o / 2), 'Build challenge', 'build') : mkShared('challenge', 'challenge', sharedOutdoor(), o + 7, 'Active challenge', 'outhome')), { mins: 30 })];
     }
     const segs = [[S0, MT, 'am', seg1], [MT + mm.morningTea + IP, LU, 'pm', seg2], [LU + mm.lunch, AT, 'pm', seg3]];
     segs.forEach(([a, b, half, list]) => {
@@ -541,6 +542,7 @@
     if (t.type === 'quiz') { return startQuiz(k, d, s); }
     if (t.type === 'scenario') { return startScenario(k, d, s); }
     if (t.type === 'chores') { return vChores(k, d, s); }
+    if (t.type === 'library') { return vLibrary(k, d, s); }
     if (t.type === 'breathe') { UI.br = { from: s.key, date: d, tech: null, finished: false, feel: null, back: 'today' }; UI.view = 'breathe'; return vBreathe(); }
     if (t.type === 'logo') {
       const intro = 'Your first quest: design your own Holiday Quest logo! Real designers start with what they love. Your logo will be on your quest every single day.';
@@ -639,6 +641,7 @@
         <div class="row"><span>📱 Morning iPad: ${un.am ? '✅ unlocked' : '🔒 ' + un.amLeft.length + ' left'}</span>${!un.am ? `<button class="btn small" data-act="unlock" data-arg="${id}|am">Unlock</button>` : ''}</div>
         <div class="row"><span>📱 Afternoon iPad: ${un.pm ? '✅ unlocked' : '🔒 ' + un.pmLeft.length + ' left'}</span>${!un.pm ? `<button class="btn small" data-act="unlock" data-arg="${id}|pm">Unlock</button>` : ''}</div>
         ${C.chores ? (() => { const st = p.chores || { picked: [], done: [] }; const all = [...(C.chores.must.both || []), ...(C.chores.must[id] || []), ...C.chores.menu]; const lab = x => { const m = all.find(z => z.id === x); return m ? m.icon + ' ' + m.label : x; }; return `<p>🧹 Jobs: ${st.done.length ? st.done.map(x => esc(lab(x)) + ' ✓').join(', ') : '<span class="muted">none ticked yet</span>'}${st.picked.filter(x => !st.done.includes(x)).length ? ' · picked: ' + st.picked.filter(x => !st.done.includes(x)).map(x => esc(lab(x))).join(', ') : ''}</p>`; })() : ''}
+        ${(k.library || []).length ? `<p>📚 Library books: ${k.library.filter(b => b.done).length} of ${k.library.length} finished${k.library.filter(b => !b.done).length ? ' · still reading: ' + k.library.filter(b => !b.done).map(b => esc(b.t) + (b.page ? ' (p.' + esc(b.page) + ')' : '')).join(', ') : ''}</p>` : ''}
         ${p.mood ? `<p>Mood check-in: <span class="bigmood">${esc(p.mood)}</span></p>` : ''}
         ${last.length ? `<h3>Recent quizzes</h3><ul class="mini">${last.map(h => `<li>${esc(nice(h.date))} · ${esc(C.topicNames[h.topic] || h.topic)} (Yr ${h.year}) · <b>${h.score}/${h.total}</b></li>`).join('')}</ul>` : ''}
         <button class="btn small" data-act="preview" data-arg="${id}">👀 See ${esc(k.name)}'s plan</button></div>`;
@@ -1213,7 +1216,29 @@
     choresDone: () => { const k = kid(); if (!choresComplete(k, UI.date)) return; getProg(k, UI.date, true).done.chores = Date.now(); saveKid(k.id); UI.toast = '+1 ⭐ Super helper!'; UI.view = 'today'; render(); }
   };
 
-  Object.assign(ACT, LOGO_ACT, HEART_ACT, CHORE_ACT); Object.assign(CHANGE, LOGO_CHANGE);
+
+  // ---------- Library books ----------
+  function vLibrary(k, d, s) {
+    const p = getProg(k, d), done = !!p.done[s.key], books = k.library || [];
+    const left = books.filter(b => !b.done).length;
+    const say = 'Library book time! Pick one of your library books and read for 20 minutes. Then write down the page you got up to.';
+    const list = books.length ? `<ol class="steps tick">${books.map((b, i) => `<li class="${b.done ? 'ticked' : ''}" data-act="libDone" data-arg="${i}">📕 ${esc(b.t)}${b.page && !b.done ? ` <small class="muted">· up to page ${esc(b.page)}</small>` : ''}${b.done ? ' <small class="muted">· finished!</small>' : ''}</li>`).join('')}</ol>` : '<p class="muted">Add your library books below so you can keep track.</p>';
+    const pick = books.filter(b => !b.done).map((b, i0) => { const i = books.indexOf(b); return `<option value="${i}">${esc(b.t)}</option>`; }).join('');
+    return `<div class="taskview"><header class="khead"><button class="back" data-act="toToday">←</button><div class="kt"><h1>📚 Library book time</h1><p>${s.start != null && s.start >= 0 ? fmt(s.start) + '–' + fmt(s.end) + ' · ' : ''}Quiet reading</p></div></header>
+      ${canSay(k) ? sayBtn(say, 'Read to me') : ''}<span data-autosay="${esc(say)}"></span>
+      <ol class="steps"><li>Pick one of your library books.</li><li>Find a comfy spot and read for 20 minutes.</li><li>Write down the page you got up to (below).</li><li>Finished a book? Tap it to tick it off! 🎉</li></ol>
+      <h3>My library books ${books.length ? `<small class="muted">(${books.length - left} of ${books.length} finished)</small>` : ''}</h3>${list}
+      <div class="row"><input id="libNew" placeholder="Add a library book title" maxlength="60"><button class="btn small" data-act="libAdd">Add</button></div>
+      ${pick ? `<div class="row"><select id="libWhich">${pick}</select><input id="libPage" type="number" min="1" placeholder="Page I'm up to" style="max-width:170px"><button class="btn small ghost" data-act="libPage">Save</button></div>` : ''}
+      <div class="actions">${done ? '<div class="donebig">✅ Done! +1 ⭐</div>' : `<button class="btn big" data-act="done" data-arg="${esc(s.key)}">I read for 20 minutes ⭐</button>`}</div></div>`;
+  }
+  const LIB_ACT = {
+    libAdd: () => { const el = document.getElementById('libNew'), t = (el && el.value || '').trim(); if (!t) return; const k = kid(); k.library = [...(k.library || []), { t, done: false }]; saveKid(k.id); UI._keepScroll = true; render(); },
+    libDone: i => { const k = kid(), b = (k.library || [])[+i]; if (!b) return; b.done = !b.done; if (b.done) UI.toast = '🎉 Book finished! Put it in the library bag.'; saveKid(k.id); UI._keepScroll = true; render(); },
+    libPage: () => { const k = kid(), i = +document.getElementById('libWhich').value, pg = document.getElementById('libPage').value; const b = (k.library || [])[i]; if (!b || !pg) return; b.page = pg; saveKid(k.id); UI.toast = 'Saved: page ' + pg; UI._keepScroll = true; render(); }
+  };
+
+  Object.assign(ACT, LOGO_ACT, HEART_ACT, CHORE_ACT, LIB_ACT); Object.assign(CHANGE, LOGO_CHANGE);
 
   // ---------- boot ----------
   Store.load();

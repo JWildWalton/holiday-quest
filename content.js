@@ -1750,3 +1750,14 @@ window.HQ_CONTENT.version = 'v4-kids-answers';
   );
 })(window.HQ_CONTENT);
 window.HQ_CONTENT.version = 'v5-no-parent-needed';
+
+/* ---- v6: Uno games + library reading ---- */
+(function (C) {
+  const uno1 = { id: 'u1', title: 'Uno tournament 🃏', mins: 30, materials: ['Uno cards'], steps: ['Play best of 5 games of Uno.', 'Keep a score sheet: write the winner of each game.', 'Remember to shout UNO when you have one card left!', 'Champion picks the first game tomorrow.'] };
+  const uno2 = { id: 'u2', title: 'Uno maths challenge 🃏', mins: 30, materials: ['Uno cards', 'Paper', 'Pencil'], steps: ['Play Uno as normal.', 'When someone wins, everyone else adds up the numbers on the cards left in their hand (action cards = 10).', 'Write the totals down. Lowest total after 4 games wins!', 'Check each other\'s adding.'] };
+  const uno3 = { id: 'u3', title: 'Uno rule-maker 🃏', mins: 30, materials: ['Uno cards', 'Paper'], steps: ['Each of you invents ONE new house rule (e.g. play a 7 = swap hands).', 'Write your rules down so they\'re fair.', 'Play 3 games with the new rules.', 'Vote: which rule was the best? Keep it for next time!'] };
+  C.build.push(uno1, uno2, uno3);
+  C.awayCreative.push(Object.assign({}, uno1, { id: 'u4' }));
+  C.readingTasks.forEach(r => { r.steps = r.steps.map(x => x.replace(/your book/g, 'your library book').replace(/^Read for 15 minutes\.?/, 'Read your library book for 15 minutes.')); });
+})(window.HQ_CONTENT);
+window.HQ_CONTENT.version = 'v6-uno-library';
