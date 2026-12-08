@@ -1765,3 +1765,20 @@ window.HQ_CONTENT.version = 'v6-uno-library';
 /* ---- v7: Elf watch for Oscar too ---- */
 window.HQ_CONTENT.bonusDaily.oscar = window.HQ_CONTENT.bonusDaily.ruby.map(b => Object.assign({}, b));
 window.HQ_CONTENT.version = 'v7-elf-both';
+
+/* ---- v8: set daily together-jobs, weekly room jobs, daily dog walk ---- */
+(function (C) {
+  C.chores.must.both = [
+    { id: 'bed', icon: '🛏️', label: 'Make your bed' },
+    { id: 'dishwasher', icon: '🍽️', label: 'Empty the dishwasher', together: true },
+    { id: 'couch', icon: '🛋️', label: 'Vacuum the couch & under the cushions', together: true }
+  ];
+  C.chores.weekly = [
+    { id: 'tidyroom', icon: '🧺', label: 'Tidy your bedroom properly (floor, desk, put everything away)' },
+    { id: 'vacroom', icon: '🧹', label: 'Vacuum your bedroom' }
+  ];
+  C.chores.weeklyDueDow = 5; // Friday
+  C.chores.menu = C.chores.menu.filter(m => m.id !== 'dishwasher');
+  C.walk = { title: 'Walk Perry together 🐕', steps: ['Tell a grown-up you\'re going for the walk.', 'Clip on Perry\'s lead together.', 'Walk once around the block. Take turns holding the lead.', 'Stay on the footpath and stop and look at every driveway and road.', 'Give Perry a drink of water when you get home.'] };
+})(window.HQ_CONTENT);
+window.HQ_CONTENT.version = 'v8-set-jobs';

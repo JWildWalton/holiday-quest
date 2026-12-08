@@ -241,7 +241,8 @@
     if (type === 'light') {
       const slots = [
         ...((!k.logo || !!(((k.progress || {})[d] || {}).done || {}).logo) ? [{ key: 'logo', kind: 'logo', half: 'am', title: 'Design your Holiday Quest logo', sub: 'Logo Lab · your first quest!', mins: 40, required: true, task: { type: 'logo' } }] : []),
-        ...(C.chores ? [{ key: 'chores', kind: 'chores', half: 'am', title: 'Jobs time', sub: 'Bedroom + pick a job', mins: 15, required: true, task: { type: 'chores' } }] : []),
+        ...(C.chores ? [{ key: 'chores', kind: 'chores', half: 'am', title: 'Jobs time', sub: 'Bed, dishwasher, couch', mins: 20, required: true, task: { type: 'chores' } }] : []),
+        ...(C.walk ? [{ key: 'walk', kind: 'walk', half: 'pm', shared: true, title: C.walk.title, sub: 'Around the block · together', mins: 15, required: true, task: { type: 'steps', steps: C.walk.steps } }] : []),
         Object.assign(mkLearn(k, d, 'learn1', t1, L), { half: 'am' }),
         Object.assign(mkFrom(k, 'reading', 'reading', kidPool(k, 'readingTasks'), i, 'Reading'), { half: 'pm' }),
         Object.assign(mkHeart(k, i, false), { half: 'pm', sub: 'Bonus ⭐ · Friends & feelings' }),
@@ -264,7 +265,8 @@
       { key: 'ipad_pm', kind: 'ipad', fixed: true, half: 'pm', start: AT + mm.afternoonTea, end: AT + mm.afternoonTea + IP, title: 'iPad time #2' }
     ];
     const logoSlot = (!k.logo || !!(((k.progress || {})[d] || {}).done || {}).logo) ? { key: 'logo', kind: 'logo', title: 'Design your Holiday Quest logo', sub: 'Logo Lab · your first quest!', mins: 40, required: true, task: { type: 'logo' } } : null;
-    const choreSlot = C.chores ? { key: 'chores', kind: 'chores', title: 'Jobs time', sub: k.id === 'oscar' ? 'Bedroom, Perry + pick a job' : 'Bedroom + pick a job', mins: 15, required: true, task: { type: 'chores' } } : null;
+    const choreSlot = C.chores ? { key: 'chores', kind: 'chores', title: 'Jobs time', sub: (k.id === 'oscar' ? 'Feed Perry, ' : '') + 'bed, dishwasher, couch', mins: 20, required: true, task: { type: 'chores' } } : null;
+    const walkSlot = () => (C.walk ? { key: 'walk', kind: 'walk', shared: true, title: C.walk.title, sub: 'Around the block · together', mins: 15, required: true, task: { type: 'steps', steps: C.walk.steps } } : null);
     const libSlot = () => ({ key: 'library', kind: 'reading', title: 'Library book time 📚', sub: 'Quiet reading', mins: 20, required: true, task: { type: 'library' } });
     const checkin = { key: 'checkin', kind: 'checkin', title: 'Good morning check-in', sub: 'See your plan', mins: 10, required: false, task: { type: 'checkin' } };
     let seg1, seg2, seg3;
@@ -278,8 +280,8 @@
         Object.assign(away ? mkShared('outdoor', 'outdoor', C.outdoorAny, o, 'Outdoor', 'outany') : mkShared('outdoor', 'outdoor', sharedOutdoor(), o, 'Outdoor · backyard', 'outhome'), { mins: 40 })];
       seg2 = [Object.assign(mkFrom(k, 'reading', 'reading', kidPool(k, 'readingTasks'), i, 'Reading · library book'), { mins: 30 }), mkHeart(k, i),
         Object.assign(mkShared('creative', 'creative', away ? C.awayCreative : C.creative, o, 'Creative'), { mins: 35 })];
-      seg3 = di.movie ? [{ key: 'movie', kind: 'movie', title: 'Movie time! 🍿', sub: 'Pick a movie with a grown-up', mins: 999, required: false }]
-        : [mkLearn(k, d, 'learn2', t2, L), libSlot(), Object.assign(away ? mkShared('challenge', 'challenge', C.outdoorAny, o + 3, 'Outdoor', 'outany') : (o % 2 ? mkShared('challenge', 'challenge', C.build, Math.floor(o / 2), 'Build challenge', 'build') : mkShared('challenge', 'challenge', sharedOutdoor(), o + 7, 'Active challenge', 'outhome')), { mins: 30 })];
+      seg3 = di.movie ? [{ key: 'movie', kind: 'movie', title: 'Movie time! 🍿', sub: 'Pick a movie with a grown-up', mins: away ? 999 : 65, required: false }, away ? null : walkSlot()]
+        : [mkLearn(k, d, 'learn2', t2, L), libSlot(), Object.assign(away ? mkShared('challenge', 'challenge', C.outdoorAny, o + 3, 'Outdoor', 'outany') : (o % 2 ? mkShared('challenge', 'challenge', C.build, Math.floor(o / 2), 'Build challenge', 'build') : mkShared('challenge', 'challenge', sharedOutdoor(), o + 7, 'Active challenge', 'outhome')), { mins: away ? 30 : 15 }), away ? null : walkSlot()];
     }
     const segs = [[S0, MT, 'am', seg1], [MT + mm.morningTea + IP, LU, 'pm', seg2], [LU + mm.lunch, AT, 'pm', seg3]];
     segs.forEach(([a, b, half, list]) => {
@@ -346,7 +348,7 @@
   const canSay = k => k && k.readAloud !== 'off';
 
   // ---------- rendering ----------
-  const ICON = { bonus: '🧝', chores: '🧹', heart: '💛', logo: '✨', checkin: '🌅', learn: '🧠', paper: '✏️', interest: '🔭', outdoor: '🌳', meal: '🍎', ipad: '📱', reading: '📖', creative: '🎨', challenge: '🛠️', movie: '🎬', event: '📍', journal: '📓', car: '🚗', free: '🪁' };
+  const ICON = { walk: '🐕', bonus: '🧝', chores: '🧹', heart: '💛', logo: '✨', checkin: '🌅', learn: '🧠', paper: '✏️', interest: '🔭', outdoor: '🌳', meal: '🍎', ipad: '📱', reading: '📖', creative: '🎨', challenge: '🛠️', movie: '🎬', event: '📍', journal: '📓', car: '🚗', free: '🪁' };
   const AVATARS = ['🚀', '🦄', '🦖', '🐶', '🐱', '🦊', '🐼', '🐨', '🦘', '🐬', '🦈', '🐙', '🦋', '🐝', '🦁', '🐯', '🐸', '🦉', '⚽', '🎨', '🎸', '🌈', '⭐', '🤖'];
   const COLOURS = ['#2F6FED', '#9B51E0', '#E0457B', '#F2994A', '#27AE60', '#00A3C4', '#EB5757', '#5B5BD6'];
 
@@ -554,7 +556,7 @@
         <h3>How it works</h3><ol class="steps"><li>💡 Pick a spark idea made from things you love, or press <b>Surprise me</b>.</li><li>🔷 Choose a shape and 🎨 colours that match your feeling.</li><li>😀 Add stickers and drag them around. Make some big, some small.</li><li>🔤 Give your quest a name and pick a cool font.</li><li>✏️ Draw your own extra bits with your finger.</li><li>⭐ Do the designer check and save!</li></ol>
         <div class="actions">${done ? '<div class="donebig">✅ Done! +1 ⭐</div>' : ''}<button class="btn big" data-act="logoOpen">${done ? 'Edit my logo 🎨' : 'Open Logo Lab 🎨'}</button></div></div>`;
     }
-    const outdoor = ['outdoor', 'challenge'].includes(s.kind) && /backyard|Outdoor|Active/.test(s.sub || '');
+    const outdoor = s.kind === 'walk' || (['outdoor', 'challenge'].includes(s.kind) && /backyard|Outdoor|Active/.test(s.sub || ''));
     const sayText = [s.title, t.prompt || '', ...(t.materials ? ['You need: ' + t.materials.join(', ')] : []), ...(t.steps || []).map((x, i) => 'Step ' + (i + 1) + '. ' + x)].join('. ');
     let extra = '';
     if (t.type === 'checkin') {
@@ -642,17 +644,20 @@
         <div class="kpis"><div><b>${dn}/${req.length}</b><small>quests today</small></div><div><b>${weekStars(k, t)}/${+prize.target || 40}</b><small>stars this week</small></div><div><b>${avg == null ? '–' : avg + '%'}</b><small>quiz average</small></div><div><b>${nextShare}%</b><small>at next-year level</small></div></div>
         <div class="row"><span>📱 Morning iPad: ${un.am ? '✅ unlocked' : '🔒 ' + un.amLeft.length + ' left'}</span>${!un.am ? `<button class="btn small" data-act="unlock" data-arg="${id}|am">Unlock</button>` : ''}</div>
         <div class="row"><span>📱 Afternoon iPad: ${un.pm ? '✅ unlocked' : '🔒 ' + un.pmLeft.length + ' left'}</span>${!un.pm ? `<button class="btn small" data-act="unlock" data-arg="${id}|pm">Unlock</button>` : ''}</div>
-        ${C.chores ? (() => { const st = p.chores || { picked: [], done: [] }; const all = [...(C.chores.must.both || []), ...(C.chores.must[id] || []), ...C.chores.menu]; const lab = x => { const m = all.find(z => z.id === x); return m ? m.icon + ' ' + m.label : x; }; return `<p>🧹 Jobs: ${st.done.length ? st.done.map(x => esc(lab(x)) + ' ✓').join(', ') : '<span class="muted">none ticked yet</span>'}${st.picked.filter(x => !st.done.includes(x)).length ? ' · picked: ' + st.picked.filter(x => !st.done.includes(x)).map(x => esc(lab(x))).join(', ') : ''}</p>`; })() : ''}
+        ${C.chores ? (() => { const st = p.chores || { picked: [], done: [] }; const all = [...(C.chores.must.both || []), ...(C.chores.must[id] || []), ...C.chores.menu, ...(C.chores.weekly || [])]; const lab = x => { const m = all.find(z => z.id === x); return m ? m.icon + ' ' + m.label : x; }; return `<p>🧹 Jobs: ${st.done.length ? st.done.map(x => esc(lab(x)) + ' ✓').join(', ') : '<span class="muted">none ticked yet</span>'}${st.picked.filter(x => !st.done.includes(x)).length ? ' · picked: ' + st.picked.filter(x => !st.done.includes(x)).map(x => esc(lab(x))).join(', ') : ''}</p>`; })() : ''}
+        ${C.chores && (C.chores.weekly || []).length ? `<p>🗓️ This week: ${C.chores.weekly.map(w => esc(w.label.split(' (')[0]) + (weeklyDone(k, t).includes(w.id) ? ' ✓' : ' ☐')).join(' · ')}</p>` : ''}
         ${(k.library || []).length ? `<p>📚 Library books: ${k.library.filter(b => b.done).length} of ${k.library.length} finished${k.library.filter(b => !b.done).length ? ' · still reading: ' + k.library.filter(b => !b.done).map(b => esc(b.t) + (b.page ? ' (p.' + esc(b.page) + ')' : '')).join(', ') : ''}</p>` : ''}
         ${p.mood ? `<p>Mood check-in: <span class="bigmood">${esc(p.mood)}</span></p>` : ''}
         ${last.length ? `<h3>Recent quizzes</h3><ul class="mini">${last.map(h => `<li>${esc(nice(h.date))} · ${esc(C.topicNames[h.topic] || h.topic)} (Yr ${h.year}) · <b>${h.score}/${h.total}</b></li>`).join('')}</ul>` : ''}
         <button class="btn small" data-act="preview" data-arg="${id}">👀 See ${esc(k.name)}'s plan</button></div>`;
     }).join('');
-    const dw = C.chores ? KID_IDS.map(id => { const st = (getProg(S.kids[id], t).chores) || { picked: [], done: [] }; return st.picked.includes('dishwasher') ? S.kids[id].name + (st.done.includes('dishwasher') ? ' ✓ done' : ' (picked, not done yet)') : null; }).filter(Boolean) : [];
+    const tog = C.chores ? (C.chores.must.both || []).filter(m => m.together).map(m => { const who = KID_IDS.filter(id => ((getProg(S.kids[id], t).chores || {}).done || []).includes(m.id)).map(id => S.kids[id].name); return `${m.icon} ${esc(m.label)}: ${who.length ? esc(who.join(' & ')) + ' ✓' : 'not done yet'}`; }) : [];
+    const walkWho = KID_IDS.filter(id => getProg(S.kids[id], t).done.walk).map(id => S.kids[id].name);
+    if (C.walk) tog.push(`🐕 Walk Perry: ${walkWho.length ? esc(walkWho.join(' & ')) + ' ✓' : 'not done yet'}`);
     const shp = KID_IDS.map(id => buildPlan(S.kids[id], t)).find(pl => pl.slots && pl.slots.some(x => x.shared));
     const shared = shp ? shp.slots.filter(x => x.shared) : [];
     const sharedHtml = shared.length ? `<div class="card"><h2>👫 Doing together today</h2><p class="muted">Same for both kids, so you only prep once.</p><ul class="mini">${shared.map(x => `<li><b>${x.start != null && x.start >= 0 ? esc(fmt(x.start)) + ' · ' : ''}${esc(x.title)}</b>${x.task && x.task.materials && x.task.materials.length ? '<br><small>Needs: ' + esc(x.task.materials.join(', ')) + '</small>' : ''}${x.task && x.task.adult ? ' <small>🧑 adult help</small>' : ''}</li>`).join('')}</ul></div>` : '';
-    return `<div class="row"><label>Date</label><input type="date" id="pdate" value="${t}" data-change="pdate"></div>${sharedHtml}${C.chores ? `<div class="banner ${dw.length ? 'info' : 'adult'}">🍽️ Dishwasher today: ${dw.length ? esc(dw.join(', ')) : 'nobody has picked it yet'}</div>` : ''}${cards}
+    return `<div class="row"><label>Date</label><input type="date" id="pdate" value="${t}" data-change="pdate"></div>${sharedHtml}${tog.length ? `<div class="banner info">${tog.join('<br>')}</div>` : ''}${cards}
       <div class="card"><h2>Kids' answers for Claude</h2><p class="muted">After onboarding, copy this and paste it to Claude to get custom quests.</p><button class="btn" data-act="copyAnswers">📋 Copy answers</button><textarea id="answersBox" rows="6" readonly class="hidden"></textarea></div>`;
   }
   function pCalendar() {
@@ -1178,33 +1183,35 @@
     const menu = (C.chores.menu || []).filter(m => !m.who || m.who === 'both' || m.who === k.id);
     return { must, menu };
   }
+  const weekMon = d => addDays(d, -((dow(d) + 6) % 7));
+  const weeklyDone = (k, d) => ((k.weekly || {})[weekMon(d)] || []);
+  const weeklyDueToday = (k, d) => (C.chores.weekly || []).length > 0 && dow(d) === (C.chores.weeklyDueDow || 5) && !(C.chores.weekly || []).every(w => weeklyDone(k, d).includes(w.id));
   function choresComplete(k, d) {
     const st = choreState(k, d), { must } = choreLists(k);
     const mustOk = must.filter(m => !m.optional).every(m => st.done.includes(m.id));
-    const pickOk = st.picked.some(id => st.done.includes(id));
-    return mustOk && pickOk;
+    return mustOk && !weeklyDueToday(k, d);
   }
   function vChores(k, d, s) {
     const st = choreState(k, d), { must, menu } = choreLists(k), ok = getProg(k, d).done[s.key];
-    const ok2 = otherKid(k), oSt = ok2 ? choreState(ok2, d) : { picked: [] };
-    const row = m => `<li class="${st.done.includes(m.id) ? 'ticked' : ''}" data-act="choreTick" data-arg="${esc(m.id)}">${m.icon} ${esc(m.label)}${m.optional ? ' <small class="muted">(after dinner)</small>' : ''}</li>`;
-    const picks = menu.map(m => {
-      const takenBy = m.shared && oSt.picked.includes(m.id) && !st.picked.includes(m.id) ? ok2.name : null;
-      return `<button class="chip ${st.picked.includes(m.id) ? 'on' : ''}" data-act="chorePick" data-arg="${esc(m.id)}" ${takenBy ? 'disabled' : ''}>${m.icon} ${esc(m.label)}${takenBy ? ` · ${esc(takenBy)}'s got it` : ''}</button>`;
-    }).join('');
+    const o2 = otherKid(k), oSt = o2 ? choreState(o2, d) : { picked: [], done: [] };
+    const row = m => `<li class="${st.done.includes(m.id) ? 'ticked' : ''}" data-act="choreTick" data-arg="${esc(m.id)}">${m.icon} ${esc(m.label)}${m.together && o2 ? ` <small class="muted">· together with ${esc(o2.name)}${oSt.done.includes(m.id) ? ' ✓' : ''}</small>` : ''}${m.optional ? ' <small class="muted">(after dinner)</small>' : ''}</li>`;
+    const wk = C.chores.weekly || [], wDone = weeklyDone(k, d), due = dow(d) === (C.chores.weeklyDueDow || 5);
+    const wRow = w => `<li class="${wDone.includes(w.id) ? 'ticked' : ''}" data-act="weeklyTick" data-arg="${esc(w.id)}">${w.icon} ${esc(w.label)}</li>`;
+    const picks = menu.map(m => `<button class="chip ${st.picked.includes(m.id) ? 'on' : ''}" data-act="chorePick" data-arg="${esc(m.id)}">${m.icon} ${esc(m.label)}</button>`).join('');
     const pickedRows = menu.filter(m => st.picked.includes(m.id)).map(row).join('');
     const complete = choresComplete(k, d);
-    const say = 'Jobs time! Every day: ' + must.map(m => m.label).join(', ') + '. Then pick a job you want to do today.';
-    return `<div class="taskview"><header class="khead"><button class="back" data-act="toToday">←</button><div class="kt"><h1>🧹 Jobs time</h1><p>Helping out at home · about 15 min</p></div></header>
+    const say = 'Jobs time! Every day: ' + must.filter(m => !m.optional).map(m => m.label).join(', ') + '.' + (wk.length && wDone.length < wk.length ? ' This week you also need to: ' + wk.filter(w => !wDone.includes(w.id)).map(w => w.label).join(' and ') + (due ? ', today.' : ', any day before Friday.') : '');
+    return `<div class="taskview"><header class="khead"><button class="back" data-act="toToday">←</button><div class="kt"><h1>🧹 Jobs time</h1><p>Helping out at home · about 20 min</p></div></header>
       ${canSay(k) ? sayBtn(say, 'Read to me') : ''}<span data-autosay="${esc(say)}"></span>
-      <h3>Every day</h3><ol class="steps tick">${must.map(row).join('')}</ol>
-      ${!st.picked.includes('dishwasher') && !oSt.picked.includes('dishwasher') ? `<div class="banner adult">🍽️ Someone needs to empty the dishwasher today. Will it be you${ok2 ? ' or ' + esc(ok2.name) : ''}?</div>` : ''}
-      <h3>You choose: pick a job for today</h3><div class="chips left">${picks}</div>
-      ${pickedRows ? `<h3>Your job${st.picked.length > 1 ? 's' : ''} (tap when done)</h3><ol class="steps tick">${pickedRows}</ol>` : '<p class="muted">Pick at least one. Pick two if you\'re feeling extra helpful! 💪</p>'}
-      <div class="actions">${ok ? '<div class="donebig">✅ Jobs done! +1 ⭐</div>' : `<button class="btn big" data-act="choresDone" ${complete ? '' : 'disabled'}>Jobs done ⭐</button><p class="muted">${complete ? 'Nice work, helper!' : 'Tick your bedroom and your chosen job to finish.'}</p>`}</div></div>`;
+      <h3>Every day (tap when done)</h3><ol class="steps tick">${must.map(row).join('')}</ol>
+      ${wk.length ? `<h3>This week, on your own ${wDone.length >= wk.length ? '✅' : `<small class="muted">(${due ? 'due TODAY' : 'any day, due Friday'})</small>`}</h3>${due && wDone.length < wk.length ? '<div class="banner adult">📅 It\'s Friday: finish your weekly jobs today!</div>' : ''}<ol class="steps tick">${wk.map(wRow).join('')}</ol>` : ''}
+      <h3>Extra helper jobs <small class="muted">(optional, if you want to help more)</small></h3><div class="chips left">${picks}</div>
+      ${pickedRows ? `<ol class="steps tick">${pickedRows}</ol>` : ''}
+      <div class="actions">${ok ? '<div class="donebig">✅ Jobs done! +1 ⭐</div>' : `<button class="btn big" data-act="choresDone" ${complete ? '' : 'disabled'}>Jobs done ⭐</button><p class="muted">${complete ? 'Nice work, helper!' : 'Tick all your every-day jobs' + (due && wDone.length < wk.length ? ' and your weekly jobs' : '') + ' to finish.'}</p>`}</div></div>`;
   }
   const CHORE_ACT = {
     choreTick: id => { const k = kid(), st = choreState(k, UI.date, true), i = st.done.indexOf(id); if (i >= 0) st.done.splice(i, 1); else st.done.push(id); saveKid(k.id); UI._keepScroll = true; render(); },
+    weeklyTick: id => { const k = kid(), mon = weekMon(UI.date); k.weekly = k.weekly || {}; const arr = k.weekly[mon] = k.weekly[mon] || []; const i = arr.indexOf(id); if (i >= 0) arr.splice(i, 1); else { arr.push(id); UI.toast = 'Weekly job done! 🙌'; } saveKid(k.id); UI._keepScroll = true; render(); },
     chorePick: id => {
       const k = kid(), st = choreState(k, UI.date, true), i = st.picked.indexOf(id);
       if (i >= 0) { st.picked.splice(i, 1); st.done = st.done.filter(x => x !== id); }
